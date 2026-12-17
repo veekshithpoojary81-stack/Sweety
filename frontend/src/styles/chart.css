@@ -1,0 +1,48 @@
+.monthly-chart-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px;
+    margin: 24px 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.chart-heading {
+    margin-bottom: 24px;
+}
+
+.chart-heading h2 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 8px;
+}
+
+.chart-heading p {
+    color: #64748b;
+    font-size: 14px;
+    margin: 0;
+}
+
+.chart-container {
+    width: 100%;
+    min-width: 0;
+}
+
+.chart-empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: #64748b;
+    background: #f8fafc;
+    border-radius: 12px;
+}
+
+@media (max-width: 600px) {
+    .monthly-chart-card {
+        padding: 16px;
+    }
+
+    .chart-heading h2 {
+        font-size: 18px;
+    }
+}

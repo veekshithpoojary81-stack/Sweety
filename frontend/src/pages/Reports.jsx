@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import MonthlyChart from '../components/MonthlyChart';
 
 import {
     TrendingUp,
@@ -191,7 +192,11 @@ export default function Reports() {
                                 icon={ClipboardList}
                                 color="purple"
                             />
-                        </div>
+                                                </div>
+
+                        {reportType === 'monthly' && (
+                            <MonthlyChart readings={readings} />
+                        )}
 
                         <section className="content-card">
                             <div className="section-header">
