@@ -1,0 +1,121 @@
+.auth-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: linear-gradient(
+        135deg,
+        #ecfdf5,
+        #f8fafc,
+        #ccfbf1
+    );
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 36px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    box-shadow: 0 15px 45px rgba(15, 118, 110, 0.08);
+}
+
+.auth-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #0d9488;
+    margin-bottom: 24px;
+}
+
+.auth-brand h1 {
+    font-size: 32px;
+    margin: 0;
+}
+
+.auth-card h2 {
+    text-align: center;
+    margin: 0 0 10px;
+    font-size: 26px;
+}
+
+.auth-card p {
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.auth-card form {
+    display: flex;
+    flex-direction: column;
+    margin-top: 26px;
+}
+
+.auth-card label {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.auth-card input {
+    width: 100%;
+    padding: 13px 14px;
+    margin-bottom: 18px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    outline: none;
+    background: #ffffff;
+    color: #1e293b;
+}
+
+.auth-card input:focus {
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px #ccfbf1;
+}
+
+.auth-card button {
+    padding: 14px;
+    background: #0d9488;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+
+.auth-card button:hover {
+    background: #0f766e;
+}
+
+.auth-card button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.auth-error {
+    padding: 12px;
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-top: 16px;
+}
+
+.auth-footer {
+    margin-top: 24px;
+}
+
+.auth-footer a {
+    font-weight: 600;
+}
+
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 24px;
+    }
+}

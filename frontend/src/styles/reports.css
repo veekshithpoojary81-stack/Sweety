@@ -1,0 +1,57 @@
+.report-controls {
+    margin-bottom: 24px;
+}
+
+.report-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.report-tab {
+    padding: 12px 20px;
+    background: #f8fafc;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+
+.report-tab:hover {
+    background: #f0fdfa;
+    color: #0f766e;
+}
+
+.report-tab.active {
+    background: #0d9488;
+    color: white;
+    border-color: #0d9488;
+}
+
+.report-description {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 0;
+}
+
+.report-period {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #0f766e;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 480px) {
+    .report-tabs {
+        flex-direction: column;
+    }
+
+    .report-tab {
+        width: 100%;
+    }
+}
