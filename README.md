@@ -7,6 +7,15 @@ Built with React, Node.js, Express and PostgreSQL, Sweety provides
 authenticated access, interactive reports, glucose trend visualization
 and containerized deployment.
 
+## Quick demo
+
+Follow [Getting Started](#getting-started) to configure the root `.env` and start Docker Compose.
+From the repository root, run `docker compose exec backend npm run seed`.
+Open [Sweety login](http://localhost:8080/login) and sign in with
+`demo@sweety.example` and `SweetyDemo123`.
+
+These credentials are public. Use only synthetic data in a local demo database.
+
 ## Application Screenshots
 
 ### Dashboard
@@ -272,7 +281,7 @@ Never commit the actual `.env` file.
 ### 3. Build and start the application
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build --wait
 ```
 
 ### 4. Verify container status
@@ -444,9 +453,10 @@ npm run seed
 |---|---|
 | Name | Sweety Demo User |
 | Email | demo@sweety.example |
-| Password | Randomly generated and displayed on first execution |
+| Password | `SweetyDemo123` |
 
-Save the generated password and use it to log in.
+For local development, open [the Vite login page](http://localhost:5173/login).
+For Docker, open [the Docker login page](http://localhost:8080/login).
 
 ### Sample Data
 
@@ -461,8 +471,9 @@ Save the generated password and use it to log in.
 The seed script runs inside a database transaction to prevent
 partial data insertion if an error occurs.
 
-Demo credentials are generated at runtime and are not committed
-to the repository.
+If this email already exists, the seed script preserves its password and readings.
+For databases seeded by an earlier version, use the original password or seed a fresh
+local demo database. Never reuse the public demo password for database or JWT secrets.
 
 ## API Documentation
 
@@ -647,6 +658,8 @@ and backend.
 | Backend | Jest and Supertest | 73 |
 | Frontend | Vitest and React Testing Library | 15 |
 | Total | | 88 |
+
+Run each test block from the repository root after completing the local development setup, including both `npm ci` installs and the `sweety_test` schema.
 
 ### Backend Tests
 

@@ -1,9 +1,11 @@
 const bcrypt = require('bcrypt');
-const { randomBytes } = require('crypto');
 const pool = require('../config/db');
 
 const DEMO_NAME = 'Sweety Demo User';
 const DEMO_EMAIL = 'demo@sweety.example';
+
+// Public credentials for synthetic local demo data only.
+const DEMO_PASSWORD = 'SweetyDemo123';
 
 const seedDatabase = async () => {
     const client = await pool.connect();
@@ -11,9 +13,7 @@ const seedDatabase = async () => {
     try {
         await client.query('BEGIN');
 
-        // Generate a unique demo password
-        const demoPassword = randomBytes(16).toString('hex');
-        const passwordHash = await bcrypt.hash(demoPassword, 12);
+        const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
 
         // Create the demo account without overwriting existing users
         const userResult = await client.query(
@@ -91,10 +91,9 @@ const seedDatabase = async () => {
         console.log('----------------------------------------');
         console.log(`Demo user: ${DEMO_NAME}`);
         console.log(`Email: ${DEMO_EMAIL}`);
-        console.log(`Password: ${demoPassword}`);
+        console.log('Use the demo credentials in the README.');
         console.log(`Readings created: ${readingsResult.rowCount}`);
         console.log('----------------------------------------');
-        console.log('Save the generated demo password.');
         console.log('All readings are synthetic demonstration data.');
 
     } catch (error) {
