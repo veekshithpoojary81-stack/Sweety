@@ -714,7 +714,7 @@ splitting to reduce the initial JavaScript bundle size.
 | Paginated reading history | PostgreSQL LIMIT and OFFSET |
 | Frontend form testing | React Testing Library |
 
-## Assumptions and Limitations
+## Notes and Assumptions
 
 - Glucose measurements are recorded in mg/dL.
 - The intended server timezone is Asia/Kolkata.
