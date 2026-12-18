@@ -1,7 +1,13 @@
 import api from './api';
 
-export async function getReadings() {
-    const response = await api.get('/readings');
+export async function getReadings(page = 1, limit = 20) {
+    const response = await api.get('/readings', {
+        params: {
+            page,
+            limit
+        }
+    });
+
     return response.data;
 }
 

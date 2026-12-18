@@ -16,6 +16,11 @@ import '../styles/readings.css';
 
 export default function Readings() {
     const [readings, setReadings] = useState([]);
+    const [page, setPage] = useState(1);
+const [totalPages, setTotalPages] = useState(0);
+const [totalCount, setTotalCount] = useState(0);
+
+const limit = 20;
     const [showForm, setShowForm] = useState(false);
     const [editingReading, setEditingReading] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -23,50 +28,56 @@ export default function Readings() {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
 
-    const fetchReadings = async () => {
-        setLoading(true);
-        setError('');
+    const [refreshKey, setRefreshKey] = useState(0);
 
-        try {
-            const data = await getReadings();
+const fetchReadings = () => {
+    setLoading(true);
+    setError('');
+    setRefreshKey((previous) => previous + 1);
+};
+
+useEffect(() => {
+    let active = true;
+
+    getReadings(page, limit)
+        .then((data) => {
+            if (!active) return;
+
+            const lastPage = Math.max(1, data.totalPages);
+
+            if (page > lastPage) {
+                setPage(lastPage);
+                return;
+            }
+
             setReadings(data.readings);
-        } catch (error) {
+            setTotalCount(data.count);
+            setTotalPages(data.totalPages);
+            setLoading(false);
+        })
+        .catch((error) => {
+            if (!active) return;
+
             setError(
                 error.response?.data?.message ||
                 'Unable to load readings'
             );
-        } finally {
+
             setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-    let active = true;
-
-    getReadings()
-        .then((data) => {
-            if (active) {
-                setReadings(data.readings);
-            }
-        })
-        .catch((error) => {
-            if (active) {
-                setError(
-                    error.response?.data?.message ||
-                    'Unable to load readings'
-                );
-            }
-        })
-        .finally(() => {
-            if (active) {
-                setLoading(false);
-            }
         });
 
     return () => {
         active = false;
     };
-}, []);
+}, [page, limit, refreshKey]);
+
+const handlePageChange = (newPage) => {
+    if (newPage < 1 || newPage > totalPages) return;
+
+    setLoading(true);
+    setError('');
+    setPage(newPage);
+};
 
     const handleAdd = () => {
         setEditingReading(null);
@@ -95,7 +106,7 @@ export default function Readings() {
         }
 
         handleCancel();
-        await fetchReadings();
+       fetchReadings();
     };
 
     const handleDelete = async (id) => {
@@ -117,7 +128,7 @@ export default function Readings() {
             }
 
             setSuccess('Reading deleted successfully');
-            await fetchReadings();
+           fetchReadings();
         } catch (error) {
             setError(
                 error.response?.data?.message ||
@@ -175,7 +186,7 @@ export default function Readings() {
                         <h2>Glucose History</h2>
 
                         <span className="reading-count">
-                            {readings.length} readings
+                            {totalCount} readings
                         </span>
                     </div>
 
@@ -257,6 +268,44 @@ export default function Readings() {
                             </table>
                         </div>
                     )}
+                    {!loading && !error && totalCount > 0 && (
+    <div className="pagination-container">
+        <p className="pagination-info">
+            Showing {(page - 1) * limit + 1}–
+            {Math.min(page * limit, totalCount)} of {totalCount} readings
+        </p>
+
+        <div className="pagination-controls">
+            <button
+                className="pagination-button"
+                onClick={() => handlePageChange(page - 1)}
+                disabled={
+                    page <= 1 ||
+                    showForm ||
+                    deletingId !== null
+                }
+            >
+                Previous
+            </button>
+
+            <span className="pagination-page">
+                Page {page} of {totalPages}
+            </span>
+
+            <button
+                className="pagination-button"
+                onClick={() => handlePageChange(page + 1)}
+                disabled={
+                    page >= totalPages ||
+                    showForm ||
+                    deletingId !== null
+                }
+            >
+                Next
+            </button>
+        </div>
+    </div>
+)}
                 </section>
             </main>
         </div>

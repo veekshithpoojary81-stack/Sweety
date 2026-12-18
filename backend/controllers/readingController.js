@@ -51,6 +51,45 @@ const getReadings = async (req, res) => {
     try {
         const userId = req.user.id;
 
+        const pageParam = req.query.page ?? '1';
+        const limitParam = req.query.limit ?? '20';
+
+        if (
+            typeof pageParam !== 'string' ||
+            typeof limitParam !== 'string' ||
+            !/^[1-9]\d*$/.test(pageParam) ||
+            !/^[1-9]\d*$/.test(limitParam)
+        ) {
+            return res.status(400).json({
+                message: 'Page and limit must be positive integers'
+            });
+        }
+
+        const page = Number(pageParam);
+        const limit = Number(limitParam);
+
+        if (
+            !Number.isSafeInteger(page) ||
+            !Number.isSafeInteger(limit) ||
+            page > 2147483647 ||
+            limit > 100
+        ) {
+            return res.status(400).json({
+                message: 'Invalid page or limit. Maximum limit is 100'
+            });
+        }
+
+        const offset = (page - 1) * limit;
+
+        const countResult = await pool.query(
+            `SELECT COUNT(*) AS total
+             FROM readings
+             WHERE user_id = $1`,
+            [userId]
+        );
+
+        const total = Number(countResult.rows[0].total);
+
         const result = await pool.query(
             `SELECT id,
                     reading_date::text AS date,
@@ -64,12 +103,16 @@ const getReadings = async (req, res) => {
                     WHEN 'After breakfast' THEN 2
                     WHEN 'After lunch' THEN 3
                     WHEN 'After dinner' THEN 4
-                END`,
-            [userId]
+                END
+             LIMIT $2 OFFSET $3`,
+            [userId, limit, offset]
         );
 
         return res.status(200).json({
-            count: result.rows.length,
+            count: total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit),
             readings: result.rows
         });
 

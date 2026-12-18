@@ -358,3 +358,160 @@ describe('Glucose Reading Boundary Validation', () => {
         expect(response.status).toBe(201);
     });
 });
+
+describe('Glucose Reading Pagination', () => {
+
+    const getPage = (query = {}, authToken = token) => {
+        return request(app)
+            .get('/api/readings')
+            .query(query)
+            .set('Authorization', `Bearer ${authToken}`);
+    };
+
+    beforeAll(async () => {
+        await pool.query('TRUNCATE readings RESTART IDENTITY');
+
+        for (let day = 1; day <= 25; day++) {
+            const response = await request(app)
+                .post('/api/readings')
+                .set('Authorization', `Bearer ${token}`)
+                .send({
+                    date: `2026-11-${String(day).padStart(2, '0')}`,
+                    slot: 'Morning (fasting)',
+                    value: 100 + day
+                });
+
+            expect(response.status).toBe(201);
+        }
+
+        const response = await request(app)
+            .post('/api/readings')
+            .set('Authorization', `Bearer ${secondToken}`)
+            .send({
+                date: '2026-11-25',
+                slot: 'Morning (fasting)',
+                value: 200
+            });
+
+        expect(response.status).toBe(201);
+    });
+
+    test('Uses default pagination settings', async () => {
+        const response = await getPage();
+
+        expect(response.status).toBe(200);
+        expect(response.body.page).toBe(1);
+        expect(response.body.limit).toBe(20);
+        expect(response.body.readings).toHaveLength(20);
+    });
+
+    test('Supports a custom page limit', async () => {
+        const response = await getPage({
+            page: 1,
+            limit: 5
+        });
+
+        expect(response.status).toBe(200);
+        expect(response.body.readings).toHaveLength(5);
+    });
+
+    test('Returns the correct readings on the second page', async () => {
+        const response = await getPage({
+            page: 2,
+            limit: 5
+        });
+
+        expect(response.status).toBe(200);
+        expect(response.body.page).toBe(2);
+
+        expect(
+            response.body.readings.map(reading => reading.date)
+        ).toEqual([
+            '2026-11-20',
+            '2026-11-19',
+            '2026-11-18',
+            '2026-11-17',
+            '2026-11-16'
+        ]);
+    });
+
+    test('Returns the correct total record count', async () => {
+        const response = await getPage({
+            page: 1,
+            limit: 5
+        });
+
+        expect(response.status).toBe(200);
+        expect(response.body.count).toBe(25);
+    });
+
+    test('Calculates the correct number of pages', async () => {
+        const response = await getPage({
+            page: 1,
+            limit: 10
+        });
+
+        expect(response.status).toBe(200);
+        expect(response.body.totalPages).toBe(3);
+    });
+
+    test('Returns remaining readings on the last page', async () => {
+        const response = await getPage({
+            page: 3,
+            limit: 10
+        });
+
+        expect(response.status).toBe(200);
+        expect(response.body.readings).toHaveLength(5);
+    });
+
+    test('Returns an empty array for an unavailable page', async () => {
+        const response = await getPage({
+            page: 100,
+            limit: 20
+        });
+
+        expect(response.status).toBe(200);
+        expect(response.body.readings).toHaveLength(0);
+        expect(response.body.count).toBe(25);
+    });
+
+    test.each([0, -1, 1.5, 'abc'])(
+        'Rejects invalid page: %s',
+        async (page) => {
+            const response = await getPage({ page });
+
+            expect(response.status).toBe(400);
+        }
+    );
+
+    test.each([0, -5, 2.5, 'abc', 101])(
+        'Rejects invalid limit: %s',
+        async (limit) => {
+            const response = await getPage({ limit });
+
+            expect(response.status).toBe(400);
+        }
+    );
+
+    test('Preserves user data isolation during pagination', async () => {
+        const response = await getPage(
+            { page: 1, limit: 20 },
+            secondToken
+        );
+
+        expect(response.status).toBe(200);
+        expect(response.body.count).toBe(1);
+        expect(response.body.totalPages).toBe(1);
+        expect(response.body.readings).toHaveLength(1);
+        expect(response.body.readings[0].value).toBe(200);
+    });
+
+    test('Rejects unauthenticated pagination requests', async () => {
+        const response = await request(app)
+            .get('/api/readings?page=1&limit=20');
+
+        expect(response.status).toBe(401);
+    });
+
+});
