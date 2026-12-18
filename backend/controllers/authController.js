@@ -2,11 +2,14 @@ const bcrypt = require('bcrypt');
 const pool = require('../config/db');
 const jwt = require('jsonwebtoken');
 
+const BCRYPT_ROUNDS = 12;
+const MAX_PASSWORD_BYTES = 72;
+const MIN_PASSWORD_LENGTH = 8;
+
 const register = async (req, res) => {
     try {
         const { name, email, password } = req.body || {};
 
-        // Required field validation
         if (
             typeof name !== 'string' ||
             typeof email !== 'string' ||
@@ -21,36 +24,34 @@ const register = async (req, res) => {
         }
 
         const normalizedEmail = email.trim().toLowerCase();
+        const normalizedName = name.trim();
 
-        if (name.trim().length > 100) {
+        if (normalizedName.length > 100) {
             return res.status(400).json({
                 message: 'Name must not exceed 100 characters'
             });
         }
 
-        // Email validation
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
         if (
-            !emailRegex.test(normalizedEmail) ||
-            normalizedEmail.length > 255
+            normalizedEmail.length > 255 ||
+            !emailRegex.test(normalizedEmail)
         ) {
             return res.status(400).json({
                 message: 'Invalid email address'
             });
         }
 
-        // Password validation
         if (
-            password.length < 8 ||
-            Buffer.byteLength(password, 'utf8') > 72
+            password.length < MIN_PASSWORD_LENGTH ||
+            Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES
         ) {
             return res.status(400).json({
                 message: 'Password must have at least 8 characters and at most 72 bytes'
             });
         }
 
-        // Check whether email already exists
         const existingUser = await pool.query(
             'SELECT id FROM users WHERE email = $1',
             [normalizedEmail]
@@ -62,15 +63,16 @@ const register = async (req, res) => {
             });
         }
 
-        // Hash password
-        const passwordHash = await bcrypt.hash(password, 12);
+        const passwordHash = await bcrypt.hash(
+            password,
+            BCRYPT_ROUNDS
+        );
 
-        // Insert user into PostgreSQL
         const result = await pool.query(
             `INSERT INTO users (name, email, password_hash)
              VALUES ($1, $2, $3)
              RETURNING id, name, email, created_at`,
-            [name.trim(), normalizedEmail, passwordHash]
+            [normalizedName, normalizedEmail, passwordHash]
         );
 
         return res.status(201).json({
@@ -97,7 +99,6 @@ const login = async (req, res) => {
     try {
         const { email, password } = req.body || {};
 
-        // Validate required fields
         if (
             typeof email !== 'string' ||
             typeof password !== 'string' ||
@@ -109,10 +110,22 @@ const login = async (req, res) => {
             });
         }
 
-        // Find registered user
+        const normalizedEmail = email.trim().toLowerCase();
+
+        if (
+            normalizedEmail.length > 255 ||
+            Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES
+        ) {
+            return res.status(401).json({
+                message: 'Invalid email or password'
+            });
+        }
+
         const result = await pool.query(
-            'SELECT id, name, email, password_hash FROM users WHERE email = $1',
-            [email.trim().toLowerCase()]
+            `SELECT id, name, email, password_hash
+             FROM users
+             WHERE email = $1`,
+            [normalizedEmail]
         );
 
         if (result.rows.length === 0) {
@@ -123,7 +136,6 @@ const login = async (req, res) => {
 
         const user = result.rows[0];
 
-        // Verify password
         const isPasswordValid = await bcrypt.compare(
             password,
             user.password_hash
@@ -135,7 +147,6 @@ const login = async (req, res) => {
             });
         }
 
-        // Generate JWT token
         const token = jwt.sign(
             { userId: user.id },
             process.env.JWT_SECRET,

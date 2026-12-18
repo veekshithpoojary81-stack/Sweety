@@ -5,6 +5,7 @@ const VALID_SLOTS = [
     'After dinner'
 ];
 
+// Return today's date in the server's local timezone
 const getTodayDate = () => {
     const now = new Date();
 
@@ -15,15 +16,12 @@ const getTodayDate = () => {
     return `${year}-${month}-${day}`;
 };
 
-const validateReading = (data) => {
-    const { date, slot, value } = data || {};
-
-    // Validate required fields
-    if (!date || !slot || value === undefined || value === null) {
-        return 'Date, slot and glucose value are required';
+// Validate dates for both readings and reports
+const validateDate = (date) => {
+    if (!date) {
+        return 'Date is required';
     }
 
-    // Validate date format
     if (
         typeof date !== 'string' ||
         !/^\d{4}-\d{2}-\d{2}$/.test(date)
@@ -31,7 +29,6 @@ const validateReading = (data) => {
         return 'Date must be in YYYY-MM-DD format';
     }
 
-    // Validate actual calendar date
     const parsedDate = new Date(`${date}T00:00:00Z`);
 
     if (
@@ -42,22 +39,40 @@ const validateReading = (data) => {
         return 'Invalid date';
     }
 
-    // Prevent future dates
     if (date > getTodayDate()) {
         return 'Future dates are not allowed';
     }
 
-    // Validate reading slot
+    return null;
+};
+
+// Validate blood glucose reading data
+const validateReading = (data) => {
+    const { date, slot, value } = data || {};
+
+    if (
+        !date ||
+        !slot ||
+        value === undefined ||
+        value === null
+    ) {
+        return 'Date, slot and glucose value are required';
+    }
+
+    const dateError = validateDate(date);
+
+    if (dateError) {
+        return dateError;
+    }
+
     if (!VALID_SLOTS.includes(slot)) {
         return 'Invalid reading slot';
     }
 
-    // Validate integer glucose value
     if (!Number.isInteger(value)) {
         return 'Glucose value must be an integer';
     }
 
-    // Validate glucose range
     if (value < 40 || value > 600) {
         return 'Glucose value must be between 40 and 600 mg/dL';
     }
@@ -66,6 +81,7 @@ const validateReading = (data) => {
 };
 
 module.exports = {
+    validateDate,
     validateReading,
     VALID_SLOTS
 };

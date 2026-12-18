@@ -14,10 +14,39 @@ services:
       - ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sweety_app -d sweety"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U sweety_app -d sweety"]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
+
+    networks:
+      - database_network
+
+  db-setup:
+    image: postgres:17-alpine
+    container_name: sweety-db-setup
+    restart: "no"
+
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: sweety
+      PGUSER: sweety_app
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
+
+    volumes:
+      - ./backend/database/permissions.sql:/permissions.sql:ro
+
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/permissions.sql"]
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - database_network
 
   backend:
     build:
@@ -31,17 +60,20 @@ services:
       NODE_ENV: production
       TZ: Asia/Kolkata
       PORT: 5000
+      TRUST_PROXY_HOPS: "1"
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: sweety
-      DB_USER: sweety_app
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_USER: sweety_runtime
+      DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       JWT_EXPIRES_IN: 1d
 
     depends_on:
       db:
         condition: service_healthy
+      db-setup:
+        condition: service_completed_successfully
 
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
@@ -49,6 +81,13 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+    security_opt:
+      - no-new-privileges:true
+
+    networks:
+      - application_network
+      - database_network
 
   frontend:
     build:
@@ -65,5 +104,16 @@ services:
       backend:
         condition: service_healthy
 
+    networks:
+      - application_network
+
 volumes:
   postgres_data:
+
+networks:
+  application_network:
+    driver: bridge
+
+  database_network:
+    driver: bridge
+    internal: true

@@ -1,17 +1,60 @@
 const pool = require('../config/db');
 const { calculateStatistics } = require('../utils/reportUtils');
-const { validateReading } = require('../utils/readingValidator');
+const { validateDate } = require('../utils/readingValidator');
 
+// Retrieve authenticated user's readings within a date range
+const fetchReportReadings = async (userId, startDate, endDate) => {
+    const result = await pool.query(
+        `SELECT id,
+                reading_date::text AS date,
+                slot,
+                value
+         FROM readings
+         WHERE user_id = $1
+           AND reading_date BETWEEN $2 AND $3
+         ORDER BY reading_date ASC,
+            CASE slot
+                WHEN 'Morning (fasting)' THEN 1
+                WHEN 'After breakfast' THEN 2
+                WHEN 'After lunch' THEN 3
+                WHEN 'After dinner' THEN 4
+            END`,
+        [userId, startDate, endDate]
+    );
+
+    return result.rows;
+};
+
+// Calculate the previous calendar month's boundaries
+const getPreviousMonthRange = (date) => {
+    const currentMonth = new Date(
+        `${date.slice(0, 7)}-01T00:00:00Z`
+    );
+
+    const previousMonthEnd = new Date(currentMonth);
+    previousMonthEnd.setUTCDate(0);
+
+    const previousMonthStart = new Date(previousMonthEnd);
+    previousMonthStart.setUTCDate(1);
+
+    return {
+        startDate: previousMonthStart
+            .toISOString()
+            .slice(0, 10),
+
+        endDate: previousMonthEnd
+            .toISOString()
+            .slice(0, 10)
+    };
+};
+
+// Daily glucose report
 const getDailyReport = async (req, res) => {
     try {
         const { date } = req.query;
         const userId = req.user.id;
 
-        const validationError = validateReading({
-            date,
-            slot: 'Morning (fasting)',
-            value: 100
-        });
+        const validationError = validateDate(date);
 
         if (validationError) {
             return res.status(400).json({
@@ -19,21 +62,11 @@ const getDailyReport = async (req, res) => {
             });
         }
 
-        const result = await pool.query(
-            `SELECT id, reading_date::text AS date,
-                    slot, value
-             FROM readings
-             WHERE user_id = $1 AND reading_date = $2
-             ORDER BY CASE slot
-                WHEN 'Morning (fasting)' THEN 1
-                WHEN 'After breakfast' THEN 2
-                WHEN 'After lunch' THEN 3
-                WHEN 'After dinner' THEN 4
-             END`,
-            [userId, date]
+        const readings = await fetchReportReadings(
+            userId,
+            date,
+            date
         );
-
-        const readings = result.rows;
 
         return res.status(200).json({
             reportType: 'daily',
@@ -54,16 +87,13 @@ const getDailyReport = async (req, res) => {
     }
 };
 
+// Month-to-date glucose report
 const getMTDReport = async (req, res) => {
     try {
         const { date } = req.query;
         const userId = req.user.id;
 
-        const validationError = validateReading({
-            date,
-            slot: 'Morning (fasting)',
-            value: 100
-        });
+        const validationError = validateDate(date);
 
         if (validationError) {
             return res.status(400).json({
@@ -73,23 +103,11 @@ const getMTDReport = async (req, res) => {
 
         const startDate = `${date.slice(0, 7)}-01`;
 
-        const result = await pool.query(
-            `SELECT id, reading_date::text AS date,
-                    slot, value
-             FROM readings
-             WHERE user_id = $1
-               AND reading_date BETWEEN $2 AND $3
-             ORDER BY reading_date ASC,
-                CASE slot
-                    WHEN 'Morning (fasting)' THEN 1
-                    WHEN 'After breakfast' THEN 2
-                    WHEN 'After lunch' THEN 3
-                    WHEN 'After dinner' THEN 4
-                END`,
-            [userId, startDate, date]
+        const readings = await fetchReportReadings(
+            userId,
+            startDate,
+            date
         );
-
-        const readings = result.rows;
 
         return res.status(200).json({
             reportType: 'mtd',
@@ -111,16 +129,13 @@ const getMTDReport = async (req, res) => {
     }
 };
 
+// Previous calendar month glucose report
 const getMonthlyReport = async (req, res) => {
     try {
         const { date } = req.query;
         const userId = req.user.id;
 
-        const validationError = validateReading({
-            date,
-            slot: 'Morning (fasting)',
-            value: 100
-        });
+        const validationError = validateDate(date);
 
         if (validationError) {
             return res.status(400).json({
@@ -128,39 +143,20 @@ const getMonthlyReport = async (req, res) => {
             });
         }
 
-        const currentMonth = new Date(
-            `${date.slice(0, 7)}-01T00:00:00Z`
+        if (date.startsWith('0001-01-')) {
+            return res.status(400).json({
+                message: 'Previous month is outside the supported date range'
+            });
+        }
+
+        const { startDate, endDate } =
+            getPreviousMonthRange(date);
+
+        const readings = await fetchReportReadings(
+            userId,
+            startDate,
+            endDate
         );
-
-        const previousMonthEnd = new Date(currentMonth);
-        previousMonthEnd.setUTCDate(0);
-
-        const previousMonthStart = new Date(previousMonthEnd);
-        previousMonthStart.setUTCDate(1);
-
-        const startDate = previousMonthStart
-            .toISOString().slice(0, 10);
-
-        const endDate = previousMonthEnd
-            .toISOString().slice(0, 10);
-
-        const result = await pool.query(
-            `SELECT id, reading_date::text AS date,
-                    slot, value
-             FROM readings
-             WHERE user_id = $1
-               AND reading_date BETWEEN $2 AND $3
-             ORDER BY reading_date ASC,
-                CASE slot
-                    WHEN 'Morning (fasting)' THEN 1
-                    WHEN 'After breakfast' THEN 2
-                    WHEN 'After lunch' THEN 3
-                    WHEN 'After dinner' THEN 4
-                END`,
-            [userId, startDate, endDate]
-        );
-
-        const readings = result.rows;
 
         return res.status(200).json({
             reportType: 'monthly',
