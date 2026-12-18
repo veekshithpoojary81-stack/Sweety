@@ -416,6 +416,54 @@ npm run dev
 
 Frontend URL: http://localhost:5173
 
+## Demo Data and Database Seeding
+
+Sweety includes a database seed script that creates a demo
+account and synthetic blood glucose readings.
+
+### Using Docker Compose
+
+Run from the project root after starting the containers.
+
+```bash
+docker compose exec backend npm run seed
+```
+
+### Using Local Development
+
+Run after configuring PostgreSQL and applying the database schema.
+
+```bash
+cd backend
+npm run seed
+```
+
+### Demo Account
+
+| Field | Details |
+|---|---|
+| Name | Sweety Demo User |
+| Email | demo@sweety.example |
+| Password | Randomly generated and displayed on first execution |
+
+Save the generated password and use it to log in.
+
+### Sample Data
+
+- Four glucose readings per day.
+- Covers the entire previous calendar month and the current month through today.
+- Supports daily, month-to-date and monthly reports.
+- Populates the monthly glucose trend chart.
+- Uses synthetic demonstration data.
+- Passwords are hashed using bcrypt.
+- Repeated execution leaves existing demo accounts and readings unchanged.
+
+The seed script runs inside a database transaction to prevent
+partial data insertion if an error occurs.
+
+Demo credentials are generated at runtime and are not committed
+to the repository.
+
 ## API Documentation
 
 ### Authentication
