@@ -1,5 +1,6 @@
 import {
-    LineChart,
+    ComposedChart,
+    Area,
     Line,
     XAxis,
     YAxis,
@@ -8,9 +9,57 @@ import {
     ResponsiveContainer
 } from 'recharts';
 
+import {
+    Activity,
+    ChartNoAxesCombined
+} from 'lucide-react';
+
 import '../styles/chart.css';
 
-function MonthlyChart({ readings = [] }) {
+function ChartTooltip({ active, payload }) {
+    if (!active || !payload?.length) {
+        return null;
+    }
+
+    const data = payload[0].payload;
+
+    const formattedDate = new Date(
+        `${data.date}T00:00:00`
+    ).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+    });
+
+    return (
+        <div className="ocean-tooltip">
+            <p className="tooltip-date">
+                {formattedDate}
+            </p>
+
+            <div className="tooltip-value">
+                <Activity size={18} />
+
+                <strong>
+                    {data.average.toFixed(1)}
+                </strong>
+
+                <span>mg/dL</span>
+            </div>
+
+            <p className="tooltip-details">
+                Average of {data.count}{' '}
+                {data.count === 1 ? 'reading' : 'readings'}
+            </p>
+        </div>
+    );
+}
+
+function MonthlyChart({
+    readings = [],
+    startDate,
+    endDate
+}) {
     const groupedReadings = {};
 
     readings.forEach(({ date, value }) => {
@@ -27,31 +76,54 @@ function MonthlyChart({ readings = [] }) {
             day: Number(date.slice(8)),
             average: Number(
                 (
-                    values.reduce((sum, value) => sum + value, 0)
-                    / values.length
+                    values.reduce(
+                        (sum, value) => sum + value,
+                        0
+                    ) / values.length
                 ).toFixed(1)
             ),
             count: values.length
         }))
         .sort((a, b) => a.date.localeCompare(b.date));
 
-    const daysInMonth = chartData.length > 0
-        ? new Date(
-            Number(chartData[0].date.slice(0, 4)),
-            Number(chartData[0].date.slice(5, 7)),
-            0
-        ).getDate()
+    const daysInMonth = endDate
+        ? Number(endDate.slice(8))
         : 31;
+
+    const monthName = startDate
+        ? new Date(
+            `${startDate}T00:00:00`
+        ).toLocaleDateString('en-IN', {
+            month: 'long',
+            year: 'numeric'
+        })
+        : 'Monthly overview';
+
+    const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.(
+            '(prefers-reduced-motion: reduce)'
+        )?.matches;
 
     return (
         <section className="monthly-chart-card">
             <div className="chart-heading">
-                <h2>Monthly Glucose Trend</h2>
+                <div className="chart-title-group">
+                    <div className="chart-title-icon">
+                        <ChartNoAxesCombined size={24} />
+                    </div>
 
-                <p>
-                    Daily average glucose levels (mg/dL).
-                    Only recorded days are plotted.
-                </p>
+                    <div>
+                        <h2>Monthly Glucose Trend</h2>
+
+                        <p>{monthName}</p>
+                    </div>
+                </div>
+
+                <div className="chart-legend">
+                    <span className="chart-legend-dot" />
+                    Daily average
+                </div>
             </div>
 
             {chartData.length === 0 ? (
@@ -59,63 +131,153 @@ function MonthlyChart({ readings = [] }) {
                     No glucose readings available for this month.
                 </div>
             ) : (
-                <div className="chart-container">
-                    <ResponsiveContainer width="100%" height={320}>
-                        <LineChart
-                            data={chartData}
-                            margin={{
-                                top: 15,
-                                right: 25,
-                                left: 0,
-                                bottom: 10
-                            }}
+                <>
+                    <div className="chart-container">
+                        <ResponsiveContainer
+                            width="100%"
+                            height={340}
                         >
-                            <CartesianGrid
-                                strokeDasharray="3 3"
-                                stroke="#e2e8f0"
-                            />
-
-                            <XAxis
-                                dataKey="day"
-                                type="number"
-                                domain={[1, daysInMonth]}
-                                ticks={[
-                                    1, 5, 10, 15, 20, 25, daysInMonth
-                                ]}
-                                stroke="#64748b"
-                                fontSize={12}
-                            />
-
-                            <YAxis
-                                stroke="#64748b"
-                                fontSize={12}
-                                domain={[0, 'auto']}
-                            />
-
-                            <Tooltip
-                                labelFormatter={(day, payload) =>
-                                    `Date: ${payload?.[0]?.payload?.date || day}`
-                                }
-                                formatter={(value, name, item) => [
-                                    `${Number(value).toFixed(1)} mg/dL (${item.payload.count} ${item.payload.count === 1 ? 'reading' : 'readings'})`,
-                                    'Daily average'
-                                ]}
-                            />
-
-                            <Line
-                                type="linear"
-                                dataKey="average"
-                                stroke="#0d9488"
-                                strokeWidth={3}
-                                dot={{
-                                    r: 4,
-                                    fill: '#0d9488'
+                            <ComposedChart
+                                data={chartData}
+                                margin={{
+                                    top: 20,
+                                    right: 20,
+                                    left: 0,
+                                    bottom: 15
                                 }}
-                                activeDot={{ r: 7 }}
-                            />
-                        </LineChart>
-                    </ResponsiveContainer>
-                </div>
+                            >
+                                <defs>
+                                    <linearGradient
+                                        id="glucoseOceanGradient"
+                                        x1="0"
+                                        y1="0"
+                                        x2="0"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="0%"
+                                            stopColor="#14b8a6"
+                                            stopOpacity={0.32}
+                                        />
+
+                                        <stop
+                                            offset="55%"
+                                            stopColor="#2dd4bf"
+                                            stopOpacity={0.12}
+                                        />
+
+                                        <stop
+                                            offset="100%"
+                                            stopColor="#2dd4bf"
+                                            stopOpacity={0.01}
+                                        />
+                                    </linearGradient>
+                                </defs>
+
+                                <CartesianGrid
+                                    strokeDasharray="4 6"
+                                    stroke="#dce8ef"
+                                    vertical={false}
+                                />
+
+                                <XAxis
+                                    dataKey="day"
+                                    type="number"
+                                    domain={[1, daysInMonth]}
+                                    ticks={[
+                                        1,
+                                        5,
+                                        10,
+                                        15,
+                                        20,
+                                        25,
+                                        daysInMonth
+                                    ]}
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tick={{
+                                        fill: '#64748b',
+                                        fontSize: 12
+                                    }}
+                                    dy={10}
+                                />
+
+                                <YAxis
+                                    domain={[0, 'auto']}
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tick={{
+                                        fill: '#64748b',
+                                        fontSize: 12
+                                    }}
+                                    width={48}
+                                />
+
+                                <Tooltip
+                                    content={<ChartTooltip />}
+                                    cursor={{
+                                        stroke: '#0d9488',
+                                        strokeWidth: 1,
+                                        strokeDasharray: '5 5'
+                                    }}
+                                />
+
+                                <Area
+                                    type="linear"
+                                    dataKey="average"
+                                    stroke="none"
+                                    fill="url(#glucoseOceanGradient)"
+                                    isAnimationActive={!reducedMotion}
+                                    animationDuration={1100}
+                                    animationEasing="ease-out"
+                                    tooltipType="none"
+                                />
+
+                                <Line
+                                    type="linear"
+                                    dataKey="average"
+                                    stroke="#0d9488"
+                                    strokeWidth={3}
+                                    isAnimationActive={!reducedMotion}
+                                    animationDuration={1200}
+                                    animationEasing="ease-out"
+                                    dot={{
+                                        r: 5,
+                                        fill: '#ffffff',
+                                        stroke: '#0d9488',
+                                        strokeWidth: 2.5
+                                    }}
+                                    activeDot={{
+                                        r: 8,
+                                        fill: '#0d9488',
+                                        stroke: '#ccfbf1',
+                                        strokeWidth: 4
+                                    }}
+                                />
+                            </ComposedChart>
+                        </ResponsiveContainer>
+                    </div>
+
+                    <div className="chart-footer">
+                        <span>
+                            Glucose level (mg/dL)
+                        </span>
+
+                        <span>
+                            Day of month
+                        </span>
+                    </div>
+
+                    <div className="chart-information">
+                        <Activity size={17} />
+
+                        <p>
+                            Each point represents the average glucose
+                            recorded on that day. Lines connect recorded
+                            days, including across gaps.
+                        </p>
+                    </div>
+                </>
             )}
         </section>
     );

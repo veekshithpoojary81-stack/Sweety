@@ -1,8 +1,19 @@
 import { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Droplets } from 'lucide-react';
+
+import {
+    UserRound,
+    Mail,
+    LockKeyhole,
+    Eye,
+    EyeOff,
+    ArrowRight,
+    LoaderCircle,
+    CircleAlert
+} from 'lucide-react';
+
 import { AuthContext } from '../context/authContext.js';
-import '../styles/auth.css';
+import AuthLayout from '../components/AuthLayout';
 
 export default function Register() {
     const { register } = useContext(AuthContext);
@@ -12,15 +23,22 @@ export default function Register() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
+
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+
+        if (loading) return;
+
         setError('');
 
-        if (password !== confirmPassword) {
-            setError('Passwords do not match');
+        if (!name.trim()) {
+            setError('Please enter your full name');
             return;
         }
 
@@ -29,12 +47,21 @@ export default function Register() {
             return;
         }
 
+        if (new TextEncoder().encode(password).length > 72) {
+            setError('Password must not exceed 72 bytes');
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            setError('Passwords do not match');
+            return;
+        }
+
         setLoading(true);
 
         try {
-            await register(name, email, password);
-
-            navigate('/login');
+            await register(name.trim(), email.trim(), password);
+            navigate('/login', { replace: true });
         } catch (error) {
             setError(
                 error.response?.data?.message ||
@@ -46,81 +73,165 @@ export default function Register() {
     };
 
     return (
-        <div className="auth-container">
-            <div className="auth-card">
-                <div className="auth-brand">
-                    <Droplets size={36} />
-                    <h1>Sweety</h1>
-                </div>
+        <AuthLayout>
+            <div className="auth-heading">
+                <span className="auth-eyebrow">
+                    GET STARTED WITH SWEETY
+                </span>
 
                 <h2>Create your account</h2>
-                <p>Start your glucose tracking journey.</p>
 
-                {error && (
-                    <div className="auth-error" role="alert">
-                        {error}
-                    </div>
-                )}
+                <p>
+                    Start keeping track of your daily readings.
+                </p>
+            </div>
 
-                <form onSubmit={handleSubmit}>
+            {error && (
+                <div className="auth-error" role="alert">
+                    <CircleAlert size={18} />
+                    <span>{error}</span>
+                </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="auth-form">
+                <div className="auth-field">
                     <label htmlFor="name">Full name</label>
-                    <input
-                        id="name"
-                        type="text"
-                        placeholder="Enter your full name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        autoComplete="name"
-                        required
-                    />
 
+                    <div className="auth-input-wrapper">
+                        <UserRound size={19} />
+
+                        <input
+                            id="name"
+                            type="text"
+                            placeholder="Enter your full name"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            autoComplete="name"
+                            maxLength={100}
+                            required
+                        />
+                    </div>
+                </div>
+
+                <div className="auth-field">
                     <label htmlFor="email">Email address</label>
-                    <input
-                        id="email"
-                        type="email"
-                        placeholder="Enter your email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        autoComplete="email"
-                        required
-                    />
 
+                    <div className="auth-input-wrapper">
+                        <Mail size={19} />
+
+                        <input
+                            id="email"
+                            type="email"
+                            placeholder="you@example.com"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            autoComplete="email"
+                            maxLength={255}
+                            required
+                        />
+                    </div>
+                </div>
+
+                <div className="auth-field">
                     <label htmlFor="password">Password</label>
-                    <input
-                        id="password"
-                        type="password"
-                        placeholder="Minimum 8 characters"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        autoComplete="new-password"
-                        required
-                    />
 
+                    <div className="auth-input-wrapper">
+                        <LockKeyhole size={19} />
+
+                        <input
+                            id="password"
+                            type={showPassword ? 'text' : 'password'}
+                            placeholder="Minimum 8 characters"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            autoComplete="new-password"
+                            required
+                        />
+
+                        <button
+                            type="button"
+                            className="password-toggle"
+                            aria-label={
+                                showPassword
+                                    ? 'Hide password'
+                                    : 'Show password'
+                            }
+                            onClick={() =>
+                                setShowPassword(!showPassword)
+                            }
+                        >
+                            {showPassword
+                                ? <EyeOff size={19} />
+                                : <Eye size={19} />}
+                        </button>
+                    </div>
+                </div>
+
+                <div className="auth-field">
                     <label htmlFor="confirmPassword">
                         Confirm password
                     </label>
-                    <input
-                        id="confirmPassword"
-                        type="password"
-                        placeholder="Confirm your password"
-                        value={confirmPassword}
-                        onChange={(e) =>
-                            setConfirmPassword(e.target.value)
-                        }
-                        autoComplete="new-password"
-                        required
-                    />
 
-                    <button type="submit" disabled={loading}>
-                        {loading ? 'Creating account...' : 'Create account'}
-                    </button>
-                </form>
+                    <div className="auth-input-wrapper">
+                        <LockKeyhole size={19} />
 
-                <p className="auth-footer">
-                    Already have an account?{' '}
-                    <Link to="/login">Sign in</Link>
-                </p>
-            </div>
-        </div>
+                        <input
+                            id="confirmPassword"
+                            type={showConfirm ? 'text' : 'password'}
+                            placeholder="Confirm your password"
+                            value={confirmPassword}
+                            onChange={(e) =>
+                                setConfirmPassword(e.target.value)
+                            }
+                            autoComplete="new-password"
+                            required
+                        />
+
+                        <button
+                            type="button"
+                            className="password-toggle"
+                            aria-label={
+                                showConfirm
+                                    ? 'Hide confirmation'
+                                    : 'Show confirmation'
+                            }
+                            onClick={() =>
+                                setShowConfirm(!showConfirm)
+                            }
+                        >
+                            {showConfirm
+                                ? <EyeOff size={19} />
+                                : <Eye size={19} />}
+                        </button>
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    className="auth-submit"
+                    disabled={loading}
+                >
+                    {loading ? (
+                        <>
+                            <LoaderCircle
+                                size={20}
+                                className="auth-spinner"
+                            />
+                            Creating account...
+                        </>
+                    ) : (
+                        <>
+                            Create account
+                            <ArrowRight size={20} />
+                        </>
+                    )}
+                </button>
+            </form>
+
+            <p className="auth-footer">
+                Already have an account?{' '}
+                <Link to="/login">Sign in</Link>
+            </p>
+        </AuthLayout>
     );
 }

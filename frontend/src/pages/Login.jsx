@@ -1,8 +1,18 @@
 import { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Droplets } from 'lucide-react';
+
+import {
+    Mail,
+    LockKeyhole,
+    Eye,
+    EyeOff,
+    ArrowRight,
+    LoaderCircle,
+    CircleAlert
+} from 'lucide-react';
+
 import { AuthContext } from '../context/authContext.js';
-import '../styles/auth.css';
+import AuthLayout from '../components/AuthLayout';
 
 export default function Login() {
     const { login } = useContext(AuthContext);
@@ -10,21 +20,25 @@ export default function Login() {
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+
+        if (loading) return;
+
         setError('');
         setLoading(true);
 
         try {
-            await login(email, password);
-            navigate('/dashboard');
+            await login(email.trim(), password);
+            navigate('/dashboard', { replace: true });
         } catch (error) {
             setError(
                 error.response?.data?.message ||
-                'Unable to login. Please try again.'
+                'Unable to sign in. Please try again.'
             );
         } finally {
             setLoading(false);
@@ -32,55 +46,111 @@ export default function Login() {
     };
 
     return (
-        <div className="auth-container">
-            <div className="auth-card">
-                <div className="auth-brand">
-                    <Droplets size={36} />
-                    <h1>Sweety</h1>
-                </div>
+        <AuthLayout>
+            <div className="auth-heading">
+                <span className="auth-eyebrow">
+                    YOUR PERSONAL DASHBOARD
+                </span>
 
                 <h2>Welcome back</h2>
-                <p>Track your glucose. Understand your trends.</p>
 
-                {error && (
-                    <div className="auth-error" role="alert">
-                        {error}
-                    </div>
-                )}
-
-                <form onSubmit={handleSubmit}>
-                    <label htmlFor="email">Email address</label>
-                    <input
-                        id="email"
-                        type="email"
-                        placeholder="Enter your email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        autoComplete="email"
-                        required
-                    />
-
-                    <label htmlFor="password">Password</label>
-                    <input
-                        id="password"
-                        type="password"
-                        placeholder="Enter your password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        autoComplete="current-password"
-                        required
-                    />
-
-                    <button type="submit" disabled={loading}>
-                        {loading ? 'Signing in...' : 'Sign in'}
-                    </button>
-                </form>
-
-                <p className="auth-footer">
-                    Don't have an account?{' '}
-                    <Link to="/register">Create account</Link>
+                <p>
+                    Sign in to continue tracking your glucose.
                 </p>
             </div>
-        </div>
+
+            {error && (
+                <div className="auth-error" role="alert">
+                    <CircleAlert size={18} />
+                    <span>{error}</span>
+                </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="auth-form">
+                <div className="auth-field">
+                    <label htmlFor="email">
+                        Email address
+                    </label>
+
+                    <div className="auth-input-wrapper">
+                        <Mail size={19} />
+
+                        <input
+                            id="email"
+                            type="email"
+                            placeholder="you@example.com"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            autoComplete="email"
+                            maxLength={255}
+                            required
+                        />
+                    </div>
+                </div>
+
+                <div className="auth-field">
+                    <label htmlFor="password">
+                        Password
+                    </label>
+
+                    <div className="auth-input-wrapper">
+                        <LockKeyhole size={19} />
+
+                        <input
+                            id="password"
+                            type={showPassword ? 'text' : 'password'}
+                            placeholder="Enter your password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            autoComplete="current-password"
+                            required
+                        />
+
+                        <button
+                            type="button"
+                            className="password-toggle"
+                            aria-label={
+                                showPassword
+                                    ? 'Hide password'
+                                    : 'Show password'
+                            }
+                            onClick={() =>
+                                setShowPassword(!showPassword)
+                            }
+                        >
+                            {showPassword
+                                ? <EyeOff size={19} />
+                                : <Eye size={19} />}
+                        </button>
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    className="auth-submit"
+                    disabled={loading}
+                >
+                    {loading ? (
+                        <>
+                            <LoaderCircle
+                                size={20}
+                                className="auth-spinner"
+                            />
+                            Signing in...
+                        </>
+                    ) : (
+                        <>
+                            Sign in
+                            <ArrowRight size={20} />
+                        </>
+                    )}
+                </button>
+            </form>
+
+            <p className="auth-footer">
+                Don't have an account?{' '}
+                <Link to="/register">Create account</Link>
+            </p>
+        </AuthLayout>
     );
 }

@@ -1,35 +1,368 @@
-* {
+/* =========================================
+   SWEETY — PREMIUM OCEAN THEME
+   ========================================= */
+
+:root {
+    /* Brand colours */
+    --primary: #0d9488;
+    --primary-dark: #0f766e;
+    --primary-light: #5eead4;
+    --secondary: #0891b2;
+
+    /* Background colours */
+    --background: #f0f5ff;
+    --surface: #ffffff;
+    --sidebar: #0f172a;
+    --sidebar-light: #1e293b;
+
+    /* Text colours */
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    /* Accent colours */
+    --success: #059669;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --purple: #8b5cf6;
+    --blue: #2563eb;
+
+    /* Borders */
+    --border: #e2e8f0;
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(
+        135deg,
+        #0f766e,
+        #0d9488,
+        #0891b2
+    );
+
+    --gradient-dark: linear-gradient(
+        160deg,
+        #0f172a,
+        #13283f,
+        #0c3445
+    );
+
+    --gradient-background: linear-gradient(
+        135deg,
+        #ecfeff 0%,
+        #f0f5ff 45%,
+        #f5f3ff 100%
+    );
+
+    /* Shadows */
+    --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.05);
+
+    --shadow-md: 0 8px 28px rgba(15, 23, 42, 0.08);
+
+    --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.12);
+
+    --shadow-teal: 0 8px 24px rgba(13, 148, 136, 0.22);
+
+    /* Typography */
+    font-family:
+        "Inter",
+        "Segoe UI",
+        system-ui,
+        sans-serif;
+
+    color: var(--text-primary);
+    background: var(--background);
+
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Global reset */
+
+*,
+*::before,
+*::after {
     box-sizing: border-box;
 }
 
-:root {
-    font-family: Inter, Arial, sans-serif;
-    color: #1e293b;
-    background: #f4f8f7;
-    font-synthesis: none;
+html {
+    scroll-behavior: smooth;
 }
 
 body {
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
+    background: var(--gradient-background);
+}
+
+#root {
+    min-height: 100vh;
+}
+
+/* Typography */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    letter-spacing: -0.025em;
+    font-weight: 700;
+}
+
+p {
+    line-height: 1.6;
 }
 
 button,
 input,
-select {
+select,
+textarea {
     font: inherit;
 }
 
 button {
     cursor: pointer;
+    transition:
+        transform 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+button:not(:disabled):active {
+    transform: scale(0.97);
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
 }
 
 a {
-    color: #0d9488;
+    color: var(--primary-dark);
     text-decoration: none;
+    transition: color 0.2s ease;
 }
 
 a:hover {
-    text-decoration: underline;
+    color: var(--secondary);
+}
+
+:focus-visible {
+    outline: 3px solid var(--secondary);
+    outline-offset: 3px;
+}
+
+/* Text selection */
+
+::selection {
+    background: #99f6e4;
+    color: #134e4a;
+}
+
+/* Custom scrollbar */
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #0d9488;
+}
+
+/* =========================================
+   ANIMATIONS
+   ========================================= */
+
+/* Page entrance */
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Sidebar entrance */
+
+@keyframes slideInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-24px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Card entrance */
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Floating decorative elements */
+
+@keyframes float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-16px);
+    }
+}
+
+/* Background movement */
+
+@keyframes oceanDrift {
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate(24px, -20px) scale(1.06);
+    }
+}
+
+/* Gradient movement */
+
+@keyframes gradientFlow {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+/* Notification entrance */
+
+@keyframes notificationSlide {
+    from {
+        opacity: 0;
+        transform: translateY(-12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Loading spinner */
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Reusable animation classes */
+
+.animate-fade-in {
+    animation: fadeIn 0.4s ease-out both;
+}
+
+.animate-fade-up {
+    animation: fadeInUp 0.5s ease-out both;
+}
+
+.animate-scale {
+    animation: scaleIn 0.35s ease-out both;
+}
+
+.animate-float {
+    animation: float 6s ease-in-out infinite;
+}
+
+/* Existing page animations */
+
+.dashboard-main {
+    animation: fadeInUp 0.45s ease-out both;
+}
+
+.auth-card {
+    animation: scaleIn 0.5s ease-out both;
+}
+
+.success-message,
+.dashboard-error,
+.auth-error {
+    animation: notificationSlide 0.3s ease-out both;
+}
+
+.reading-form-card {
+    animation: fadeInUp 0.35s ease-out both;
+}
+
+/* Loading indicator */
+
+.loading-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid #ccfbf1;
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
